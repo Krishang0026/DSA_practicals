@@ -20,7 +20,7 @@ def product(ways):
     return out
 
 
-def bfs(index, k):
+def bfs(index, k, lst, values, ways):
     q = Queue()
     q.put(index)
     while not q.empty():
@@ -60,10 +60,6 @@ def count_solutions(n, m, k, constraints):
 
     Return the number of solutions modulo MOD (0 if there are none).
     """
-    global ways
-    global lst
-    global values
-
     lst = maker(n, constraints[:m])
     ways = [k] * n
     values = [None] * n
@@ -76,12 +72,12 @@ def count_solutions(n, m, k, constraints):
         else:
             values[idx] = r
             ways[idx] = 1
-            bfs(idx, k)
+            bfs(idx, k, lst, values, ways)
 
     for i in range(n):
         if values[i] is None:
             values[i] = 0
             ways[i] = k
-            bfs(i, k)
+            bfs(i, k, lst, values, ways)
 
     return product(ways)

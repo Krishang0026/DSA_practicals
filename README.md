@@ -1,6 +1,6 @@
 # COL1101 Data Structures and Algorithms Labs
 
-Python coursework and practice from COL1101, exploring data structures, algorithms, and their applications. The files are independent lab exercises rather than a single application.
+My Python lab work from COL1101 (Data Structures and Algorithms). Each file covers a different exercise from the course.
 
 ## Contents
 
@@ -15,10 +15,10 @@ Python coursework and practice from COL1101, exploring data structures, algorith
 
 ## Using the code
 
-The exercises use Python 3 and the standard library. Some files expose classes or functions for a lab harness; others have command-line entry points. For example, run `python Ladder_list.py` from this directory and provide the input expected by its `solve()` function. Hashing implementations import their accompanying common modules, so keep those files together.
+The code uses Python 3. Some exercises are meant to be called through their functions or classes; others can be run directly, such as `python Ladder_list.py`. The hashing files need their corresponding common modules in the same directory.
 
-`Augmented_BTree` contains Python code but has no `.py` extension. Some files retain lab scaffolding and TODO comments; those comments alone do not establish whether an implementation is incomplete. The exercises have not been comprehensively tested here.
+Some files still have comments and scaffolding from the labs. I haven't tested every case, so there may be mistakes.
 
 ## Academic integrity
 
-Shared for learning and reference. If you are taking this course or a similar one, follow your institution's academic-integrity policy and do not submit this work as your own. Course-provided scaffolding and assignment materials may be subject to separate permissions; check the course policy before redistributing them.
+This is here for learning and reference. If you're taking the course, please follow your academic-integrity rules and don't submit my work as your own.

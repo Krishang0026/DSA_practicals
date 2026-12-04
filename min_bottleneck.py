@@ -36,7 +36,7 @@ class BottleneckGraph:
                     q.put(i)
         if visited[end] is None:
             return -1
-        return cost            
+        return cost
                     
 
     def min_bottleneck(self, s, t):
