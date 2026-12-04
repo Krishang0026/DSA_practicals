@@ -1,0 +1,307 @@
+class Node:
+    """A node of a B-tree. DO NOT MODIFY THIS CLASS."""
+
+    def __init__(self, keys=None, children=None, parent=None):
+        self.keys = keys if keys is not None else []              # t-1..2t-1 keys, in increasing order
+        self.children = children if children is not None else []  # [] for a leaf, else len(keys)+1 nodes
+        self.parent = parent                                      # optional; None for the root
+        self.subtree_size = len(self.keys)                        # number of KEYS in this subtree
+
+    def is_leaf(self):
+        return len(self.children) == 0
+
+
+class BTree:
+    def __init__(self, t):
+        self.t = t        # minimum degree: every non-root node holds t-1 to 2t-1 keys
+        self.root = None  # an empty tree has no root
+
+    def _fix_size(self, node):
+        if node is None:
+            return
+        sz = len(node.keys)
+        for child in node.children:
+            sz += child.subtree_size
+        node.subtree_size = sz
+        if node.parent:
+            self._fix_size(node.parent)
+
+    def _leastupper(self, x, curr):
+        if not curr:
+            return 0
+        high = len(curr)
+        low = 0
+        if x > curr[-1]:
+            return len(curr)
+        while low < high:
+            mid = (low + high) // 2
+            if curr[mid] < x:
+                low = mid + 1
+            else:
+                high = mid
+        return low
+        
+    def _find(self, x):
+        if self.root is None:
+            return None
+        curr = self.root
+        while curr is not None:
+            if x in curr.keys:
+                return True
+            else:
+                if len(curr.children) == 0:
+                    return curr
+                curr = curr.children[self._leastupper(x, curr.keys)]
+        return curr
+
+    def _check_bal(self, a):
+        if a == self.root:
+            return len(a.keys) <= 2 * self.t - 1
+        return self.t - 1 <= len(a.keys) <= 2 * self.t - 1
+
+    def insert(self, x):
+        """Insert key x following the insertion and split rules, keeping
+        subtree_size correct. If x is already present, do nothing."""
+        if self.root is None:
+            self.root = Node([x])
+            self.root.subtree_size = 1
+            return
+
+        a = self._find(x)
+        if a is True or a is None:
+            return
+        else:
+            l = self._leastupper(x, a.keys)
+            a.keys.insert(l, x)
+            a.subtree_size += 1
+            curr = a.parent
+            while curr is not None:
+                curr.subtree_size += 1
+                curr = curr.parent
+            
+            if len(a.keys) == 2 * self.t:
+                self._rebalance(a, True)
+
+    def _rebalance(self, a, state):
+        if state:
+            if a == self.root:
+                new_root = Node()
+                self.root = new_root
+                new_root.children.append(a)
+                a.parent = new_root
+            
+            t = self.t
+            left_keys = a.keys[:t]
+            right_keys = a.keys[t+1:]
+            mid_key = a.keys[t]
+            
+            left_children = a.children[:t+1] if a.children else []
+            right_children = a.children[t+1:] if a.children else []
+            
+            left = Node(left_keys, left_children, a.parent)
+            right = Node(right_keys, right_children, a.parent)
+            
+            for child in left.children:
+                child.parent = left
+            for child in right.children:
+                child.parent = right
+                
+            l = self._leastupper(mid_key, a.parent.keys)
+            a.parent.keys.insert(l, mid_key)
+            a.parent.children[l] = left
+            a.parent.children.insert(l + 1, right)
+            
+            self._fix_size(left)
+            self._fix_size(right)
+            
+            if len(a.parent.keys) == 2 * self.t:
+                self._rebalance(a.parent, True)
+        else:
+            p = a.parent
+            l = 0
+            for idx, child in enumerate(p.children):
+                if child == a:
+                    l = idx
+                    break
+                        
+            leftbro = p.children[l-1] if l != 0 else None
+            righbro = p.children[l+1] if l + 1 < len(p.children) else None
+            
+            if leftbro is not None and len(leftbro.keys) >= self.t:
+                parent_key = p.keys[l-1]
+                borrowed_key = leftbro.keys.pop()
+                p.keys[l-1] = borrowed_key
+                a.keys.insert(0, parent_key)
+                
+                if leftbro.children:
+                    borrowed_child = leftbro.children.pop()
+                    borrowed_child.parent = a
+                    a.children.insert(0, borrowed_child)
+                    
+                self._fix_size(leftbro)
+                self._fix_size(a)
+                return
+                
+            if righbro is not None and len(righbro.keys) >= self.t:
+                parent_key = p.keys[l]
+                borrowed_key = righbro.keys.pop(0)
+                p.keys[l] = borrowed_key
+                a.keys.append(parent_key)
+                
+                if righbro.children:
+                    borrowed_child = righbro.children.pop(0)
+                    borrowed_child.parent = a
+                    a.children.append(borrowed_child)
+                    
+                self._fix_size(righbro)
+                self._fix_size(a)
+                return
+                
+            if leftbro is not None:
+                parent_key = p.keys.pop(l-1)
+                p.children.pop(l)
+                
+                leftbro.keys.append(parent_key)
+                leftbro.keys.extend(a.keys)
+                
+                if a.children:
+                    for child in a.children:
+                        child.parent = leftbro
+                    leftbro.children.extend(a.children)
+                    
+                self._fix_size(leftbro)
+                a = leftbro
+            else:
+                parent_key = p.keys.pop(0)
+                p.children.pop(1)
+                
+                a.keys.append(parent_key)
+                a.keys.extend(righbro.keys)
+                
+                if righbro.children:
+                    for child in righbro.children:
+                        child.parent = a
+                    a.children.extend(righbro.children)
+                    
+                self._fix_size(a)
+            
+            if p == self.root:
+                if len(p.keys) == 0:
+                    a.parent = None
+                    self.root = a
+            elif len(p.keys) < self.t - 1:
+                self._rebalance(p, False)
+
+    def _locate(self, x):
+        curr = self.root
+        while curr is not None:
+            high = len(curr.keys) - 1
+            low = 0
+            while low <= high:
+                mid = (high + low) // 2
+                if curr.keys[mid] == x:
+                    return curr, mid
+                elif curr.keys[mid] < x:
+                    low = mid + 1
+                else:
+                    high = mid - 1
+            if curr.is_leaf():
+                break
+            l = self._leastupper(x, curr.keys)
+            curr = curr.children[l]
+        return False
+
+    def delete(self, x):
+        """Delete key x following the deletion and underflow rules, keeping
+        subtree_size correct. If x is not present, do nothing."""
+        a = self._locate(x)
+        if a is False:
+            return
+        curr, i = a
+        
+        if not curr.is_leaf():
+            succ_node, succ_idx = self._succ_location(curr, i)
+            curr.keys[i] = succ_node.keys[succ_idx]
+            curr = succ_node
+            i = succ_idx
+            
+        curr.keys.pop(i)
+        curr.subtree_size -= 1
+        
+        p = curr.parent
+        while p is not None:
+            p.subtree_size -= 1
+            p = p.parent
+            
+        if curr == self.root:
+            if len(curr.keys) == 0:
+                self.root = None
+            return
+            
+        if len(curr.keys) < self.t - 1:
+            self._rebalance(curr, False)
+
+    def _succ_location(self, node, idx):
+        curr = node.children[idx + 1]
+        while not curr.is_leaf():
+            curr = curr.children[0]
+        return curr, 0
+
+    def kth_smallest(self, k):
+        """Return the k-th smallest key (1-indexed), or -1 if k < 1 or k exceeds
+        the number of keys. Must use subtree_size and run in O(t log_t N)."""
+        if self.root is None or k < 1 or k > self.root.subtree_size:
+            return -1
+        curr = self.root
+        while curr:
+            if curr.is_leaf():
+                if k <= len(curr.keys):
+                    return curr.keys[k - 1]
+                return -1
+            
+            found = False
+            for idx, child in enumerate(curr.children):
+                if k <= child.subtree_size:
+                    curr = child
+                    found = True
+                    break
+                k -= child.subtree_size
+                if idx < len(curr.keys):
+                    k -= 1
+                    if k == 0:
+                        return curr.keys[idx]
+            if not found:
+                break
+        return -1
+
+    def rank(self, x):
+        """Return the number of keys strictly smaller than x (x need not be present).
+        Must use subtree_size and run in O(t log_t N)."""
+        count = 0
+        curr = self.root
+        while curr:
+            l = self._leastupper(x, curr.keys)
+            for i in range(l):
+                if i < len(curr.children):
+                    count += curr.children[i].subtree_size
+                count += 1
+            if curr.is_leaf():
+                break
+            curr = curr.children[l]
+        return count
+
+    def pre_order(self):
+        """Return the pre-order traversal, e.g. "[30,60] [10,20] [40,50] [70]".
+        Return "EMPTY" if the tree is empty."""
+
+        if self.root is None:
+            return "EMPTY"
+        res = []
+        def _traverse(node):
+            if not node:
+                return
+            res.append(f"[{','.join(map(str, node.keys))}]")
+            for child in node.children:
+                _traverse(child)
+        _traverse(self.root)
+        return " ".join(res)
